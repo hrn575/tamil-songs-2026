@@ -1,0 +1,30 @@
+name: 6-Hour Auto Update M3U
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  update-m3u:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Fetch and Clean M3U
+        run: |
+          curl -s -L "https://raw.githubusercontent.com/hrn575/Cable-tv-local.m3u/refs/heads/main/Tamil%20song2026.m3u" -o Tamil_song2026.m3u
+          if ! grep -q "^#EXTM3U" Tamil_song2026.m3u; then
+            sed -i '1i #EXTM3U' Tamil_song2026.m3u
+          fi
+
+      - name: Commit and Push Changes
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add Tamil_song2026.m3u
+          git commit -m "Auto Update: $(date)" || exit 0
+          git push
