@@ -22,52 +22,71 @@ jobs:
       - name: Install yt-dlp
         run: pip install -U yt-dlp
 
-      - name: Build Direct Stream M3U
-        run: |
-          python3 - << 'EOF'
-          import urllib.request
-          import urllib.parse
-          import subprocess
+    - name: Build Direct Stream M3U
+      run: |
+        python3 - << 'EOF'
+        import os, subprocess
 
-          src_url = "https://raw.githubusercontent.com/hrn575/Cable-tv-local.m3u/refs/heads/main/Tamil%20song2026.m3u"
-          req = urllib.request.Request(src_url, headers={"User-Agent": "Mozilla/5.0"})
-          raw_text = urllib.request.urlopen(req, timeout=30).read().decode("utf-8", errors="ignore")
+        m3u_path = "Tamil_song2026.m3u"
+        if not os.path.exists(m3u_path):
+            print("ERROR: Tamil_song2026.m3u not found!")
+            raise SystemExit(1)
 
-          lines = [line.strip() for line in raw_text.splitlines() if line.strip()]
-          out_lines = ["#EXTM3U"]
-          current_extinf = None
+        with open(m3u_path, "r", encoding="utf-8", errors="ignore") as f:
+            lines = [line.strip() for line in f.read().splitlines() if line.strip()]
 
-          for line in lines:
-              if line.startswith("#EXTINF"):
-                  current_extinf = line
-              elif line.startswith("http"):
-                  if "youtube.com" in line or "youtu.be" in line:
-                      try:
-                          cmd = [
-                              "yt-dlp",
-                              "--no-warnings",
-                              "--no-playlist",
-                              "-f", "best[ext=mp4]/best",
-                              "-g",
-                              line
-                          ]
-                          res = subprocess.run(cmd, capture_output=True, text=True, timeout=25)
-                          stream_urls = [u.strip() for u in res.stdout.splitlines() if u.strip().startswith("http")]
-                          if stream_urls:
-                              if current_extinf:
-                                  out_lines.append(current_extinf)
-                              out_lines.append(stream_urls[0])
-                      except Exception:
-                          pass
-                  else:
-                      if current_extinf:
-                          out_lines.append(current_extinf)
-                      out_lines.append(line)
-                  current_extinf = None
+        out_lines = ["#EXTM3U"]
+        current_extinf = None
+        total_yt = 0
+        ok_yt = 0
 
-          with open("Tamil_song2026.m3u", "w", encoding="utf-8") as f:
-              f.write("\n".join(out_lines) + "\n")
-          EOF
+        for line in lines:
+            if line.startswith("#EXTINF"):
+                current_extinf = line
+            elif line.startswith("http"):
+                if "youtube.com" in line or "youtu.be" in line:
+                    total_yt += 1
+                    cmd = [
+                        "yt-dlp",
+                        "--no-warnings",
+                        "--no-playlist",
+                        "-f", "best[ext=mp4]/best",
+                        "-g",
+                        line
+                    ]
+                    try:
+                        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+                        stream_urls = [u.strip() for u in res.stdout.splitlines() if u.strip().startswith("http")]
+                        if stream_urls:
+                            if current_extinf:
+                                out_lines.append(current_extinf)
+                            out_lines.append(stream_urls[0])
+                            ok_yt += 1
+                            print(f"OK [{ok_yt}/{total_yt}]: {current_extinf or line}")
+                        else:
+                            err_msg = (res.stderr or "").strip().splitlines()
+                            last_err = err_msg[-1] if err_msg else "No stream URL returned"
+                            print(f"FAIL [{total_yt}]: {line} -> {last_err}")
+                            if current_extinf:
+                                out_lines.append(current_extinf)
+                            out_lines.append(line)
+                    except Exception as e:
+                        print(f"ERR [{total_yt}]: {line} -> {e}")
+                        if current_extinf:
+                            out_lines.append(current_extinf)
+                        out_lines.append(line)
+                    current_extinf = None
+                else:
+                    if current_extinf:
+                        out_lines.append(current_extinf)
+                    out_lines.append(line)
+                    current_extinf = None
+
+        with open(m3u_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(out_lines) + "\n")
+
+        print(f"Summary: {ok_yt}/{total_yt} YouTube links converted. Total output lines: {len(out_lines)}")
+        EOF
 
       - name: Commit and Push Changes
         run: |
