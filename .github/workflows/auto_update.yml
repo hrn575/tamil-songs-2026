@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  update-m3u:
+update-m3u:
     runs-on: ubuntu-latest
     permissions:
       contents: write
