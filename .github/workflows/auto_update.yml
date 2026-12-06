@@ -60,7 +60,7 @@ jobs:
                           "--cookies", "cookies.txt",
                           "--no-warnings",
                           "--no-playlist",
-                          "-f", "best[ext=mp4]/best",
+                          "-f", "best",
                           "-g",
                           line
                       ]
