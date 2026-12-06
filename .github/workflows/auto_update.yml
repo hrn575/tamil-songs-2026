@@ -24,10 +24,17 @@ jobs:
         run: pip install -U yt-dlp
 
       - name: Build Direct Stream M3U
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
         run: |
           python3 - << 'EOF'
           import os
           import subprocess
+
+          cookies_data = os.environ.get("YT_COOKIES", "")
+          if cookies_data.strip():
+              with open("cookies.txt", "w", encoding="utf-8") as cf:
+                  cf.write(cookies_data)
 
           m3u_path = "Tamil_song2026.m3u"
           if not os.path.exists(m3u_path):
@@ -50,6 +57,7 @@ jobs:
                       total_yt += 1
                       cmd = [
                           "yt-dlp",
+                          "--cookies", "cookies.txt",
                           "--no-warnings",
                           "--no-playlist",
                           "-f", "best[ext=mp4]/best",
@@ -67,26 +75,17 @@ jobs:
                               print(f"OK [{ok_yt}/{total_yt}]: {current_extinf or line}")
                           else:
                               err_msg = (res.stderr or "").strip().splitlines()
-                              last_err = err_msg[-1] if err_msg else "No stream URL returned"
-                              print(f"FAIL [{total_yt}]: {line} -> {last_err}")
+                              last_err = err_msg[-1] if err_msg else "No stream URL"
+                              print(f"FAIL [{total_yt}]: {last_err}")
                       except Exception as e:
-                          print(f"ERROR [{total_yt}]: {line} -> {e}")
+                          print(f"ERR [{total_yt}]: {e}")
                   else:
                       if current_extinf:
                           out_lines.append(current_extinf)
                       out_lines.append(line)
-                  current_extinf = None
 
           with open(m3u_path, "w", encoding="utf-8") as f:
               f.write("\n".join(out_lines) + "\n")
 
-          print(f"Done. Updated {ok_yt}/{total_yt} YouTube links.")
+          print(f"Done. YT processed: {ok_yt}/{total_yt}")
           EOF
-
-      - name: Commit updated M3U
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "Tamil_song2026.m3u"
-          git diff --staged --quiet || git commit -m "Auto update M3U playlist"
-          git push
