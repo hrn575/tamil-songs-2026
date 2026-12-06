@@ -29,9 +29,9 @@ jobs:
           import os
           import subprocess
 
-          m3u_path = "Tamil song2026.m3u"
+          m3u_path = "Tamil_song2026.m3u"
           if not os.path.exists(m3u_path):
-              print("ERROR: Tamil song2026.m3u not found!")
+              print("ERROR: Tamil_song2026.m3u not found!")
               raise SystemExit(1)
 
           with open(m3u_path, "r", encoding="utf-8", errors="ignore") as f:
@@ -87,6 +87,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "Tamil song2026.m3u"
+          git add "Tamil_song2026.m3u"
           git diff --staged --quiet || git commit -m "Auto update M3U playlist"
           git push
