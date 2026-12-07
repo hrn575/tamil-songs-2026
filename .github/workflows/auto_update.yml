@@ -60,7 +60,7 @@ jobs:
                           "--cookies", "cookies.txt",
                           "--no-warnings",
                           "--no-playlist",
-                          "-f", "bestaudio/best",
+                          "--no-check-formats",
                           "-g",
                           line
                       ]
