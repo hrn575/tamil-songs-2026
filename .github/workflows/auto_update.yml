@@ -57,10 +57,10 @@ jobs:
                       total_yt += 1
                       cmd = [
                           "yt-dlp",
-                          "--cookies", "cookies.txt",
+                          
                           "--no-warnings",
                           "--no-playlist",
-                          "--extractor-args", "youtube:player_client=android",
+                          "--extractor-args", "youtube:player_client=tv_embedded
                           "-g",
                           line
                       ]
