@@ -60,7 +60,7 @@ jobs:
                           "--cookies", "cookies.txt",
                           "--no-warnings",
                           "--no-playlist",
-                          "--no-check-formats",
+                          "--extractor-args", "youtube:player_client=android",
                           "-g",
                           line
                       ]
@@ -89,3 +89,15 @@ jobs:
 
           print(f"Done. YT processed: {ok_yt}/{total_yt}")
           EOF
+
+      - name: Commit and Push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Tamil_song2026.m3u
+          if ! git diff --staged --quiet; then
+            git commit -m "Auto update Tamil_song2026.m3u"
+            git push
+          else
+            echo "No changes in Tamil_song2026.m3u"
+          fi
